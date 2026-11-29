@@ -22,16 +22,9 @@ Package :: struct {
 }
 
 @(require_results)
-fetch_package :: proc(
-	pkg: Package,
-) -> (
-	state: os.Process_State,
-	err: os.Error,
-) {
+fetch_package :: proc(pkg: Package) -> (state: os.Process_State, err: os.Error) {
 	println_bold("Fetching:", pkg.repo)
-	package_url := strings.concatenate(
-		{"https://github.com/", pkg.repo, ".git"},
-	)
+	package_url := strings.concatenate({"https://github.com/", pkg.repo, ".git"})
 	command := make([dynamic]string, context.temp_allocator)
 	append(
 		&command,
@@ -63,12 +56,7 @@ fetch_package :: proc(
 }
 
 @(require_results)
-update_package :: proc(
-	pkg: Package,
-) -> (
-	state: os.Process_State,
-	err: os.Error,
-) {
+update_package :: proc(pkg: Package) -> (state: os.Process_State, err: os.Error) {
 	// TODO: switch branch if needed
 	println_bold("Updating:", pkg.repo)
 	command := make([dynamic]string, context.temp_allocator)
@@ -113,12 +101,7 @@ repo_path :: proc(pkg: Package) -> string {
 }
 
 @(require_results)
-sha256_hash_file :: proc(
-	f: ^os.File,
-) -> (
-	hash: [sha2.DIGEST_SIZE_256]byte,
-	err: os.Error,
-) {
+sha256_hash_file :: proc(f: ^os.File) -> (hash: [sha2.DIGEST_SIZE_256]byte, err: os.Error) {
 	buffer: [1024]u8
 	sha_ctx: sha2.Context_256
 	sha2.init_256(&sha_ctx)
@@ -183,15 +166,11 @@ install_glob :: proc(root, pat: string) -> os.Error {
 
 	files, _ := os.glob(p)
 	for file in files {
-		if strings.ends_with(file, ".custom.yaml") ||
-		   strings.ends_with(file, "recipe.yaml") {
+		if strings.ends_with(file, ".custom.yaml") || strings.ends_with(file, "recipe.yaml") {
 			continue
 		}
 		rel, _ := filepath.rel(root, file)
-		dst_path := os.join_path(
-			{OPT.rime_dir, rel},
-			context.temp_allocator,
-		) or_return
+		dst_path := os.join_path({OPT.rime_dir, rel}, context.temp_allocator) or_return
 		copied := copy_file(dst_path, file) or_return
 		if copied {
 			println(rel)
@@ -226,10 +205,7 @@ apply_patches :: proc(
 		strings.write_string(&sb, "# }\n")
 		patch_content := strings.to_string(sb)
 
-		path := os.join_path(
-			{OPT.rime_dir, file},
-			context.temp_allocator,
-		) or_return
+		path := os.join_path({OPT.rime_dir, file}, context.temp_allocator) or_return
 
 		if !os.exists(path) {
 			println("Skip patching non-exist file:", path)
@@ -285,12 +261,7 @@ apply_patches :: proc(
 	return nil
 }
 
-split_lines_skip_comment_iterator :: proc(
-	s: ^string,
-) -> (
-	_line, _trimed: string,
-	_ok: bool,
-) {
+split_lines_skip_comment_iterator :: proc(s: ^string) -> (_line, _trimed: string, _ok: bool) {
 	for line in strings.split_lines_iterator(s) {
 		trimed := strings.trim_space(line)
 		if trimed == "" || strings.starts_with(trimed, "#") {continue}
@@ -304,20 +275,11 @@ split_lines_skip_comment_iterator :: proc(
 install_package :: proc(pkg: Package) -> os.Error {
 	println_bold("Installing:", pkg.repo)
 
-	root := os.join_path(
-		{OPT.pkg_dir, repo_path(pkg)},
-		context.temp_allocator,
-	) or_return
-	recipe_path := os.join_path(
-		{root, "recipe.yaml"},
-		context.temp_allocator,
-	) or_return
+	root := os.join_path({OPT.pkg_dir, repo_path(pkg)}, context.temp_allocator) or_return
+	recipe_path := os.join_path({root, "recipe.yaml"}, context.temp_allocator) or_return
 
 	if os.exists(recipe_path) {
-		data := os.read_entire_file(
-			recipe_path,
-			context.temp_allocator,
-		) or_return
+		data := os.read_entire_file(recipe_path, context.temp_allocator) or_return
 		text := string(data)
 
 		patches := make(map[string][dynamic]string)
@@ -356,9 +318,7 @@ install_package :: proc(pkg: Package) -> os.Error {
 						append(&patches[file], line[indent_spaces:])
 					}
 				}
-
 			}
-
 		}
 
 		if err := apply_patches(pkg, root, patches); err != nil {
@@ -395,25 +355,13 @@ println_bold :: proc(args: ..any, color := ansi.FG_GREEN, sep := " ") {
 @(require_results)
 default_opt :: proc() -> os.Error {
 	home_dir := os.user_home_dir(context.allocator) or_return
-	config_dir := os.user_config_dir(
-		context.allocator,
-		roaming = true,
-	) or_return
+	config_dir := os.user_config_dir(context.allocator, roaming = true) or_return
 
-	OPT.rime_dir = os.join_path(
-		{config_dir, "Rime"},
-		context.allocator,
-	) or_return
-	OPT.pkg_dir = os.join_path(
-		{home_dir, ".cache", "plum"},
-		context.allocator,
-	) or_return
+	OPT.rime_dir = os.join_path({config_dir, "Rime"}, context.allocator) or_return
+	OPT.pkg_dir = os.join_path({home_dir, ".cache", "plum"}, context.allocator) or_return
 	OPT.isatty = os.is_tty(os.stdout)
 
-	OPT.conf = os.join_path(
-		{OPT.rime_dir, "./packages.conf"},
-		context.allocator,
-	) or_return
+	OPT.conf = os.join_path({OPT.rime_dir, "./packages.conf"}, context.allocator) or_return
 
 	return nil
 }
@@ -436,10 +384,7 @@ main :: proc() {
 	for pkg in pkgs {
 		state: os.Process_State
 
-		gitpath, _ := os.join_path(
-			{OPT.pkg_dir, repo_path(pkg), ".git"},
-			context.allocator,
-		)
+		gitpath, _ := os.join_path({OPT.pkg_dir, repo_path(pkg), ".git"}, context.allocator)
 		if !os.exists(gitpath) {
 			if state, err = fetch_package(pkg); err != nil || !state.success {
 				os.print_error(os.stderr, err, pkg.repo)
