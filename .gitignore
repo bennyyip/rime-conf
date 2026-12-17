@@ -21,7 +21,6 @@ default.custom.yaml
 !custom_phrase_double.txt
 !scel_dicts/*.yaml
 !my_dict.dict.yaml
-!jjsp.schema.yaml
 
 !update.ps1
 
@@ -31,8 +30,5 @@ default.custom.yaml
 !README.md
 
 
-!double_pinyin_flypy.schema.yaml
-!radical_pinyin.schema.yaml
-!melt_eng.dict.yaml
-!melt_eng.schema.yaml
+!moran.extended.dict.yaml
 !moran.ben.dict.yaml
